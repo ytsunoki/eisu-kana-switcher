@@ -4,7 +4,7 @@
 `.listenOnly` は入力監視権限が必要で、Xcode 実行時に動かなかった。`.defaultTap` ならアクセシビリティ権限だけで動く。イベントは変更せず常に通す。
 
 ## 切り替えは英数/かなキーのイベント送信
-`TISSelectInputSource` は使わない。Mozc の環境で、入力ソースの表示は日本語なのにローマ字がかなにならない不具合が出たための対策（原因は `TISSelectInputSource` と推定）。JIS の英数(0x66)/かな(0x68)キーを `CGEvent` で送る。⌘ のフラグは外し、`eventSourceUserData` に目印を付けて自分の判定から除外する。現在の状態の取得（トグルモード）は TIS のまま。
+`TISSelectInputSource` は使わない。Mozc の環境で、入力ソースの表示は日本語なのにローマ字がかなにならない不具合が出たための対策（原因は `TISSelectInputSource` と推定。この方式で解消することは実機で確認済み）。JIS の英数(0x66)/かな(0x68)キーを `CGEvent` で送る。⌘ のフラグは外し、`eventSourceUserData` に目印を付けて自分の判定から除外する。現在の状態の取得（トグルモード）は TIS のまま。
 
 ## App Sandbox は無効
 `CGEventTap` を使うため。App Store 配布は想定しない。
