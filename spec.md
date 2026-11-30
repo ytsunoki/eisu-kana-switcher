@@ -27,7 +27,7 @@ Karabiner-Elementsのようなカーネルレベルに近い複雑なツール�
 ## 5. 技術スタック・利用API
 *   **言語 / UI**: Swift / SwiftUI
 *   **キーボードイベント監視**: `CGEventTap` (Core Graphics) を用いた低レイヤーでのキーイベントフック。
-*   **入力ソース制御**: `TIS` (Text Input Source Services) API を利用し、現在の入力ソースの取得および強制変更を実行。
+*   **入力ソース制御**: 現在の入力ソースは `TIS` (Text Input Source Services) API で取得し、切り替えは `CGEvent` で JIS の英数/かなキーを送って実行。
 *   **アクティブアプリ監視**: `NSWorkspace.didActivateApplicationNotification` による通知フック。
 *   **状態管理**: `@AppStorage` (UserDefaults) を用いた設定値の保存。
 

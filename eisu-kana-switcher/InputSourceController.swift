@@ -5,12 +5,10 @@ enum InputKind {
     case kana  // かな (日本語)
 }
 
-/// TIS API で入力ソースの取得・変更を行う。
+/// 入力ソースの取得 (TIS API) と切り替え (キーイベント送信) を行う。
 enum InputSourceController {
-    private static func sources(_ filter: [CFString: Any]) -> [TISInputSource] {
-        let list = TISCreateInputSourceList(filter as CFDictionary, false)?.takeRetainedValue()
-        return (list as? [TISInputSource]) ?? []
-    }
+    /// 自分で送ったキーイベントの目印
+    static let syntheticEventMarker: Int64 = 0x45_4B_53_57  // "EKSW"
 
     private static func stringProperty(_ source: TISInputSource, _ key: CFString) -> String? {
         guard let ptr = TISGetInputSourceProperty(source, key) else { return nil }
@@ -34,28 +32,28 @@ enum InputSourceController {
         return isJapanese(src) ? .kana : .eisu
     }
 
-    @discardableResult
-    static func select(_ kind: InputKind) -> Bool {
-        let candidates = sources([
-            kTISPropertyInputSourceIsSelectCapable: true,
-            kTISPropertyInputSourceCategory: kTISCategoryKeyboardInputSource as Any,
-        ])
-        let target: TISInputSource?
+    /// 切り替え先に対応する JIS キーボードのキーコード。
+    static func keyCode(for kind: InputKind) -> CGKeyCode {
         switch kind {
-        case .eisu:
-            let ascii = candidates.filter { !isJapanese($0) && isASCIICapable($0) }
-            target = ascii.first { stringProperty($0, kTISPropertyInputSourceID) == "com.apple.keylayout.ABC" }
-                ?? ascii.first { stringProperty($0, kTISPropertyInputSourceID) == "com.apple.keylayout.US" }
-                ?? ascii.first
-        case .kana:
-            target = candidates.first { isJapanese($0) }
+        case .eisu: return CGKeyCode(kVK_JIS_Eisu)
+        case .kana: return CGKeyCode(kVK_JIS_Kana)
         }
-        guard let target else { return false }
-        return TISSelectInputSource(target) == noErr
     }
 
-    private static func isASCIICapable(_ source: TISInputSource) -> Bool {
-        guard let ptr = TISGetInputSourceProperty(source, kTISPropertyInputSourceIsASCIICapable) else { return false }
-        return CFBooleanGetValue(Unmanaged<CFBoolean>.fromOpaque(ptr).takeUnretainedValue())
+    /// 英数/かなキーを押したのと同じイベントを送って切り替える。
+    /// TISSelectInputSource は、表示だけ日本語になり入力に反映されないことがあるため使わない。
+    @discardableResult
+    static func select(_ kind: InputKind) -> Bool {
+        let src = CGEventSource(stateID: .hidSystemState)
+        let code = keyCode(for: kind)
+        guard let down = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: true),
+              let up = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: false)
+        else { return false }
+        for event in [down, up] {
+            event.flags = []  // ⌘ などが付くとショートカット扱いになる
+            event.setIntegerValueField(.eventSourceUserData, value: syntheticEventMarker)
+            event.post(tap: .cghidEventTap)
+        }
+        return true
     }
 }

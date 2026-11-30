@@ -61,6 +61,11 @@ final class KeyMonitor {
     private func reset() { detector.reset() }
 
     private func handle(type: CGEventType, event: CGEvent) {
+        // 切り替えのために自分で送った英数/かなキーは判定に含めない
+        if type == .keyDown,
+           event.getIntegerValueField(.eventSourceUserData) == InputSourceController.syntheticEventMarker {
+            return
+        }
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
